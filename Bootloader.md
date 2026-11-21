@@ -4,7 +4,7 @@ The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-b
 
 - an LED pattern on the EnMT carrier's three status LEDs, in place of its own LED code; the built-in LED of the nice!nano stays off
 - the gateway's Matter pairing codes on the UF2 drive (`MATTER.TXT`, `QR.HTM`)
-- the gateway's settings as `SETTINGS.UF2`, to back up, restore or clone onto another board
+- the gateway's settings as `SETTINGS.UF2`, and firmware plus settings as `CUR_SET.UF2`, to back up, restore or clone onto another board
 - the installed bootloader as `BOOTLOAD.UF2`, to install it on another board
 
 ## LEDs
@@ -44,7 +44,9 @@ If the derivation in the app changes, `enmt_identity.c` has to change with it. `
 
 `SETTINGS.UF2` holds the app's settings partition (0xEA000–0xF2000, 32 KB, `storage_partition` in the UF2 overlays), read from flash like `CURRENT.UF2`, which ends where it begins: Matter fabrics and keys, the Thread network, the bridged devices. Copy it off the drive as a backup.
 
-Copying a saved `SETTINGS.UF2` onto the drive (any name, or over the one there) writes it back; then the bootloader starts the app, as after a firmware copy. The bootloader takes settings blocks only from a file shaped like its own `SETTINGS.UF2` (128 blocks, block number = position in the settings area), so a firmware `.uf2` can't overwrite the settings; blocks of any other shape are ignored.
+Copying a saved `SETTINGS.UF2` onto the drive (any name, or over the one there) writes it back; then the bootloader starts the app, as after a firmware copy.
+
+`CUR_SET.UF2` is `CURRENT.UF2` and `SETTINGS.UF2` in one file (3856 blocks: the app space with firmware and factory data, then the settings), so a full backup goes back in one copy. That's also the safer way to clone: firmware, factory data and settings belong together (the factory data's DAC key moves into the settings at the first start). The bootloader takes settings blocks only from a file shaped like its own `SETTINGS.UF2` (128 blocks, block number = position in the settings area) or `CUR_SET.UF2` (3856 blocks, settings after the app space), so a firmware `.uf2` can't overwrite the settings; blocks of any other shape are ignored.
 
 Onto another board, this clones the gateway: same Matter node in the same fabrics (Apple Home sees the old accessory), same Thread network, same bridged devices. Keep in mind:
 
@@ -57,7 +59,7 @@ A file of 128 blocks with all bytes 0xFF (made from a downloaded `SETTINGS.UF2`)
 
 The file contains the Thread network key and the Matter operational keys unencrypted (the app's secure storage derives its key from the item ID, not from the chip), so keep it like a password. Anyone who can double-press RESET on a board can copy it, as they could read the flash over SWD, and can write settings the same way.
 
-Tested on the DK: download, upload of empty settings (the app started without bridged devices), a file with a wrong block count (ignored), and restoring the download (all bridged devices back). Don't read the chip over the J-Link (`nrfjprog --readcode`, `--readregs`) while the drive is mounted: that halts the CPU, macOS then drops the USB device and the next copy fails.
+Tested on the DK: download, upload of empty settings (the app started without bridged devices), a file with a wrong block count (ignored), and restoring the download (all bridged devices back); the same with `CUR_SET.UF2` (back in Matter with its fabrics and devices). Don't read the chip over the J-Link (`nrfjprog --readcode`, `--readregs`) while the drive is mounted: that halts the CPU, macOS then drops the USB device and the next copy fails.
 
 ## Bootloader download and updates
 
