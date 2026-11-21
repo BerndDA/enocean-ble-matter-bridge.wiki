@@ -26,16 +26,18 @@ Two boards:
 
 The gateways derive their serial number, discriminator and setup code from the chip ID at boot (`firmware/common/identity/`); nothing of it is stored in flash. The bootloader repeats that derivation (`enmt_identity.c`) and reads vendor ID, product ID and product name from the app's factory data at 0xE9000, so the drive shows:
 
-- `MATTER.TXT`: product, vendor and product ID, chip ID, serial number, discriminator, setup code, manual pairing code, QR payload and a link that shows the QR code
+- `MATTER.TXT`: product, vendor and product ID, chip ID, serial number, discriminator, setup code, manual pairing code, QR payload, a link that shows the QR code, and the URL of the gateway's status page
 - `QR.HTM`: opens the QR code straight away
 - `INDEX.HTM`: opens this project on GitHub (`UF2_INDEX_URL` in `board.h`)
 
-The codes match `make identity` and are valid for every gateway build (they all use `CONFIG_GATEWAY_IDENTITY_FROM_CHIP_ID`). Without factory data, e.g. on an erased chip, there is no QR code. Both open the Matter project's QR viewer on github.io and sends it the payload.
+The codes match `make identity` and are valid for every gateway build (they all use `CONFIG_GATEWAY_IDENTITY_FROM_CHIP_ID`). Without factory data, e.g. on an erased chip, there is no QR code. Both open the Matter project's QR viewer on github.io and send it the payload.
 
-If the derivation in the app changes, `enmt_identity.c` has to change with it. `./test.sh` checks it on the Mac against the codes the factory data generator printed for three boards, and with a `factory_data.bin` as argument it also prints both files:
+The status page URL is `http://<Thread extended address>.local/`, the hostname Matter registers with the border router. The address isn't derived from the chip: OpenThread picks it at random when the gateway joins a Thread network and keeps it in the settings (key `ot/3`, network info). `enmt_settings.c` reads it from there: it walks the Zephyr NVS sectors of the settings partition, checks every entry's CRC and keeps the newest value. Before the gateway has joined a network, and after a factory reset, the line says "not on a Thread network yet". This relies on the storage formats of nRF Connect SDK v3.4.2 (Zephyr NVS, settings names, OpenThread's network info); after an SDK update, run the test with a fresh `SETTINGS.UF2`.
+
+If the derivation in the app changes, `enmt_identity.c` has to change with it. `./test.sh` checks it on the Mac against the codes the factory data generator printed for three boards, and the settings parser against NVS images written like Zephyr does. With a `factory_data.bin` it also prints both files, with a `SETTINGS.UF2` from a gateway's drive the status page URL (compare with `make hosts`):
 
 ```sh
-./test.sh ../enocean-gateway/build-enmt/matter_factory_data/zephyr/factory_data.bin
+./test.sh ../enocean-gateway/build-enmt/matter_factory_data/zephyr/factory_data.bin /Volumes/ENMTBOOT/SETTINGS.UF2
 ```
 
 ## Settings backup, restore and clone
