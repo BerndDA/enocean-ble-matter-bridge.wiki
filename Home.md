@@ -1,7 +1,8 @@
-Firmware for nRF52840 gateways that bring existing devices into a Matter smart home over Thread. There are two separate apps, built from a shared bridge core:
+Firmware for nRF52840 gateways that bring existing devices into a Matter smart home over Thread. There are three separate apps, built from a shared bridge core:
 
 - **BLE gateway** ([firmware/ble-gateway/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/ble-gateway)): BLE temperature/humidity sensors and BLE thermostats (for example eQ-3 radiator valves).
 - **EnOcean gateway** ([firmware/enocean-gateway/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/enocean-gateway)): EnOcean actuators (Eltako, D2-01) through a TCM 310/515 module on a UART. See [EnOcean gateway](EnOcean-Gateway).
+- **Nuki gateway** ([firmware/nuki-gateway/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/nuki-gateway)): a Nuki Smart Lock over Bluetooth LE, as two Matter door locks. See [Nuki gateway](Nuki-Gateway).
 
 Both are based on the nRF Connect SDK Matter Bridge application and are meant for home use, not certification. Source: [BerndDA/enocean-ble-matter-bridge](https://github.com/BerndDA/enocean-ble-matter-bridge).
 
@@ -12,6 +13,7 @@ Both are based on the nRF Connect SDK Matter Bridge application and are meant fo
 - [Commissioning](Commissioning): setup codes, Apple Home, factory reset
 - [BLE Gateway](BLE-Gateway): BTHome sensors and eQ-3 thermostats, shell commands
 - [EnOcean Gateway](EnOcean-Gateway) and its [commands](EnOcean-Gateway-Commands): Eltako and D2-01 actuators through a TCM module
+- [Nuki Gateway](Nuki-Gateway): pairing, the two door lock endpoints, shell commands
 - [Status Page and Network Log](Status-Page-and-Network-Log): web status page, log over UDP, measurements
 
 **Hardware**
