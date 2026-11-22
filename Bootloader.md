@@ -6,6 +6,8 @@ The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-b
 - the gateway's Matter pairing codes on the UF2 drive (`MATTER.TXT`, `QR.HTM`)
 - the gateway's settings as `SETTINGS.UF2`, and firmware plus settings as `CUR_SET.UF2`, to back up, restore or clone onto another board
 - the installed bootloader as `BOOTLOAD.UF2`, to install it on another board
+- `RESTART.UF2`, which starts the app when copied back onto the drive, for a board put into the bootloader remotely
+- updates that end without an I/O error on the host: the bootloader restarts only once the host has stopped writing
 
 ## LEDs
 
@@ -74,6 +76,18 @@ How a bootloader update writes: a bootloader can't overwrite itself while it run
 The MBR copies the whole staging area, so after an update the unused end of the bootloader region holds whatever was at the end of the staging area (with the stock bootloader: a copy of the factory data page). That's harmless, and the reason why `BOOTLOAD.UF2` takes the image end from the linker instead of looking for the last non-empty flash.
 
 Tested on the DK: an update to a bootloader with another version string and back, each verified against its build; the factory data page stayed byte for byte the same.
+
+## Restart and the end of a copy
+
+`RESTART.UF2` is a single UF2 block of its own family (`0x54534552`, "REST"). Copied back onto the drive, the bootloader writes nothing and starts the app (`BOARD_RESTART_FILE` in `board.mk`). It's for a board that was put into the bootloader without anyone next to it, e.g. a gateway on a Raspberry Pi with `gateway bootloader`: without it, only a reset button or a power cycle brings the app back, because once the host has enumerated the drive the bootloader waits forever. Any OS that can copy a file can do it:
+
+```sh
+cp /Volumes/ENMTBOOT/RESTART.UF2 /tmp/ && cp /tmp/RESTART.UF2 /Volumes/ENMTBOOT/
+```
+
+The stock bootloader resets right after the last block of a `.uf2`. The host is still writing the directory entry and the FAT and closing the file then, so the copy fails ("Input/output error", "Device not configured" on macOS) although the firmware is complete. This one finishes an update (settings, bootloader copy, or the restart) only once no write has come for 1 s, at the latest 5 s after the last block (`BOARD_FINISH_ON_IDLE`), so the copy ends normally.
+
+Tested on the DK: a bootloader update and a 1.6 MB firmware copy, both without an error; app → `gateway bootloader` → `RESTART.UF2` → app; `RESTART.UF2` without a valid app goes back to the drive.
 
 ## Build
 
