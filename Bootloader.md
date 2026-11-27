@@ -2,7 +2,7 @@ Source and build script: [firmware/bootloader](https://github.com/BerndDA/enocea
 
 The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-bootloader-dk](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/spike/uf2-bootloader-dk), same flash layout) with two additions:
 
-- an LED pattern on the EnMT carrier's three status LEDs, in place of its own LED code; the built-in LED of the nice!nano stays off
+- an LED pattern on the EnMT carrier's three status LEDs, in place of its own LED code (on the carrier the built-in LED of the nice!nano stays off; a bare Pro Micro gets a single-LED version of it)
 - the gateway's Matter pairing codes on the UF2 drive (`MATTER.TXT`, `QR.HTM`)
 - the gateway's settings as `SETTINGS.UF2`, and firmware plus settings as `CUR_SET.UF2`, to back up, restore or clone onto another board
 - the installed bootloader as `BOOTLOAD.UF2`, to install it on another board
@@ -19,10 +19,19 @@ The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-b
 
 All of them fade, so they can't be mistaken for the app, which only switches its LEDs on and off.
 
-Two boards:
+With a single LED (`promicro`):
+
+| Bootloader state | LED |
+|---|---|
+| no USB host | breathes, 2 s |
+| UF2 drive ready | heartbeat: two quick pulses, then a pause, 1.6 s |
+| writing a `.uf2` | fast pulse, 0.4 s; then the app starts |
+
+Three boards:
 
 - `enmt`: the carrier (green P1.13, yellow P1.15, red P1.11, all active low). Holding FUNC (P1.06) while resetting also opens the UF2 drive. USB IDs of the nice!nano, so a stock nice!nano bootloader accepts `update-enmt_bootloader-*_nosd.uf2`.
 - `enmt_dk`: the nRF52840 DK as a stand-in, on LED1 (green), LED2 (yellow) and LED3 (red), like `firmware/common/boards/nrf52840dk_status_leds.dtsi`. Button 1 held at reset opens the UF2 drive.
+- `promicro`: a bare Pro Micro nRF52840 (nice!nano v2 or clone) without the carrier, for gateways built with `BOARD=promicro-uf2` (or `BOARD=enmt` on a bare module). The single-LED pattern on the module's own LED (P0.15, active high); no button, a double reset opens the UF2 drive. All the drive files below, but no Matter OTA: the module has no QSPI flash to stage an image in. USB IDs of the nice!nano like `enmt`, so only `update-promicro_bootloader-*_nosd.uf2` is needed: drop it onto the drive of the stock bootloader (or of `enmt`). The drive is `ENMTBOOT` as on the carrier.
 
 ## Pairing codes on the drive
 
@@ -65,7 +74,7 @@ Tested on the DK: download, upload of empty settings (the app started without br
 
 ## Bootloader download and updates
 
-`BOOTLOAD.UF2` is the installed bootloader as a bootloader update, the same as `update-<board>_bootloader-*_nosd.uf2` from the build: the bootloader's image (its end comes from its own linker symbols), its config block and the UICR block with the bootloader address. Copied onto another board's drive, it installs this bootloader there and keeps app, factory data and settings. A board takes it only if its own bootloader has the same USB IDs (an `enmt_dk` bootloader doesn't go onto a carrier).
+`BOOTLOAD.UF2` is the installed bootloader as a bootloader update, the same as `update-<board>_bootloader-*_nosd.uf2` from the build: the bootloader's image (its end comes from its own linker symbols), its config block and the UICR block with the bootloader address. Copied onto another board's drive, it installs this bootloader there and keeps app, factory data and settings. A board takes it only if its own bootloader has the same USB IDs (an `enmt_dk` bootloader doesn't go onto a carrier, nor `promicro` onto a DK; `enmt` and `promicro` share the nice!nano's IDs and replace each other).
 
 How a bootloader update writes: a bootloader can't overwrite itself while it runs, so the new bootloader goes to a 40 KB staging area in the app space first. Once complete, the Nordic MBR copies it into place; the MBR records the job in its params page (0xFE000) and finishes it after a power loss. The stock bootloader stages at 0xE0000–0xEA000, which puts the config block at 0xE9800, inside the gateways' factory data page. This one stages at 0xDF000–0xE9000 (`BOARD_BL_STAGING_ADDR` in `board.mk`) and leaves the factory data page alone. Hence the gateways' UF2 layout (`boards/promicro_nrf52840_nrf52840_uf2.overlay` of both apps):
 
@@ -92,7 +101,7 @@ Tested on the DK: a bootloader update and a 1.6 MB firmware copy, both without a
 ## Build
 
 ```sh
-./build.sh            # both boards; or ./build.sh enmt_dk
+./build.sh            # all three boards; or ./build.sh promicro
 ```
 
 It clones the bootloader into `_src/` (ignored), applies `boards.patch`, copies `boards/*`, `enmt_leds.h` and `enmt_identity.*` into it, and builds with the nRF Connect SDK's `arm-zephyr-eabi-gcc`. No separate ARM toolchain is needed; the Makefile part of the patch handles picolibc in place of newlib-nano. Output in `out/`:
@@ -102,7 +111,7 @@ It clones the bootloader into `_src/` (ignored), applies `boards.patch`, copies 
 
 `boards.patch` changes, each for boards that switch it on in `board.mk` or `board.h`:
 
-- `boards.c`: a third PWM channel, and `led_tick()`/`led_state()` from `enmt_leds.h` (`BOARD_LEDS_ENMT`)
+- `boards.c`: a third PWM channel, and `led_tick()`/`led_state()` from `enmt_leds.h` (`BOARD_LEDS_ENMT`; three LEDs or one)
 - `ghostfat.c`: `MATTER.TXT` and `QR.HTM` (`BOARD_IDENTITY_FILES`; `board.mk` also adds `enmt_identity.c` and tinycrypt's SHA-256), `SETTINGS.UF2` (`BOARD_SETTINGS_ADDR`, `BOARD_SETTINGS_SIZE`), and `BOOTLOAD.UF2` (`BOARD_BOOTLOADER_FILE`)
 - `main.c`, `bootloader.c`, Makefile: no BLE OTA DFU (`NO_BLE_OTA = 1`). It needs a SoftDevice, which the gateways' layout doesn't have. Serial DFU over the bootloader's USB serial port (`adafruit-nrfutil`) stays as a fallback to the UF2 drive.
 - Makefile: the toolchain
