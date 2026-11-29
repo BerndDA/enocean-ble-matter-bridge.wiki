@@ -68,4 +68,4 @@ On the [EnMT carrier](EnMT-Carrier-Board):
 
 The connection needs a better signal than the beacon. At about -85 dBm, half of the connections failed while being set up (disconnect reason 0x3e); next to the door they work at once. Place the gateway within a few metres of the lock. `nuki status` shows the beacon's signal, and the log the disconnect reason of every failed connection: 0x08, 0x3e and 0x02 (lock not found within 10 s) point to range, 0x16 is the gateway closing a connection after a successful exchange. The status page shows the same, and red PWR blinks slowly while the lock isn't reached.
 
-The Pro Micro build has no Matter OTA: a firmware update needs USB, while the commissioning and the pairing survive it.
+On a bare Pro Micro there is no Matter OTA: a firmware update needs USB, while the commissioning and the pairing survive it. On the EnMT carrier v0.4 (`BOARD=enmt`) it updates over Thread, see [Matter OTA](Matter-OTA).

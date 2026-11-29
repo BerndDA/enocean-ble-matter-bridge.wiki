@@ -8,7 +8,7 @@ The Pro Micro (also sold as nice!nano clone or "SuperMini") is a second option n
 | | DK | Pro Micro, UF2 | Pro Micro, SWD |
 | --- | --- | --- | --- |
 | Flashing | J-Link on board | `.uf2` file over USB | SWD from the DK's Debug Out |
-| Bootloader | MCUboot, Matter OTA prepared | Adafruit UF2, no OTA | none, no OTA |
+| Bootloader | MCUboot, no OTA set up | Adafruit or EnMT UF2, no OTA (the carrier v0.4 has it, see below) | none, no OTA |
 | Flash (debug / release) | 866 / 783 KB of 952 KB | 845 / 769 KB of 888 KB | 845 / 769 KB of 988 KB |
 | Full erase | `make flash-erase` | not possible over UF2; use the factory reset (EnMT bootloader: empty `SETTINGS.UF2`, see [Bootloader](Bootloader)) | `make flash-erase BOARD=promicro` |
 | RAM (reserved at build time) | 213 KB | 218 KB (USB stack) | 218 KB |
@@ -17,7 +17,7 @@ The Pro Micro (also sold as nice!nano clone or "SuperMini") is a second option n
 | Status LED | LED1 | the LED on P0.15 | same |
 | 32 kHz clock | crystal | internal RC oscillator, because many clones have no crystal | same |
 
-There is no OTA on either Pro Micro variant: without external flash there is no room for a second image slot.
+Matter OTA needs the external QSPI flash to hold the new image, so it works on `enmt` (carrier v0.4) and `enmt-dk`, in all three apps and in debug and release builds. There is no OTA on a bare Pro Micro (`promicro-uf2`, `promicro`). See [Matter OTA](Matter-OTA).
 
 **UF2 (`BOARD=promicro-uf2`).** Run:
 

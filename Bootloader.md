@@ -1,6 +1,6 @@
 Source and build script: [firmware/bootloader](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/bootloader); the commands below run in that folder.
 
-The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-bootloader-dk](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/spike/uf2-bootloader-dk), same flash layout) with two additions:
+The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-bootloader-dk](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/spike/uf2-bootloader-dk), same flash layout) with these additions:
 
 - an LED pattern on the EnMT carrier's three status LEDs, in place of its own LED code (on the carrier the built-in LED of the nice!nano stays off; a bare Pro Micro gets a single-LED version of it)
 - the gateway's Matter pairing codes on the UF2 drive (`MATTER.TXT`, `QR.HTM`)
@@ -8,6 +8,7 @@ The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-b
 - the installed bootloader as `BOOTLOAD.UF2`, to install it on another board
 - `RESTART.UF2`, which starts the app when copied back onto the drive, for a board put into the bootloader remotely
 - updates that end without an I/O error on the host: the bootloader restarts only once the host has stopped writing
+- Matter OTA: an image the app staged in the external QSPI flash is copied into place at boot (`enmt`, `enmt_dk`; see [Matter OTA](Matter-OTA))
 
 ## LEDs
 
@@ -15,7 +16,7 @@ The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-b
 |---|---|
 | no USB host (charger, before enumeration) | red breathes, 2 s |
 | UF2 drive ready | a light sweeps green → yellow → red → yellow → …, 1.6 s per pass |
-| writing a `.uf2` | all three pulse together, 0.4 s; then the app starts |
+| writing a `.uf2`, or copying a Matter OTA image | all three pulse together, 0.4 s; then the app starts |
 
 All of them fade, so they can't be mistaken for the app, which only switches its LEDs on and off.
 
@@ -86,6 +87,28 @@ The MBR copies the whole staging area, so after an update the unused end of the 
 
 Tested on the DK: an update to a bootloader with another version string and back, each verified against its build; the factory data page stayed byte for byte the same.
 
+## Matter OTA images from the QSPI flash
+
+On `enmt` and `enmt_dk` (`BOARD_QSPI_OTA` in `board.mk`, the QSPI pins in `board.h`), the bootloader applies an image that the app downloaded over [Matter OTA](Matter-OTA). The app writes the image to the external flash at 0x1000 and then a 4 KB header at 0x0 with size and SHA-256 (`enmt_ota.h`). At every boot, before the UF2 drive starts and before it checks the DFU button or GPREGRET, the bootloader:
+
+1. reads the header and checks magic, version, load address 0x1000 and size (at most 0xDE000, the app area);
+2. hashes the slot in the QSPI flash; if the hash doesn't match, it erases the header and starts the old app;
+3. copies the slot into internal flash page by page, skipping pages that already hold the right data, with the "writing" LED pattern;
+4. hashes internal flash again and erases the header once it matches.
+
+If power is lost during the copy, the header is still there, and the next boot finishes the copy. A bad image is tried only once. Because the header is handled before the UF2 drive starts, a `.uf2` written afterwards is never overwritten by an older staged image, and a broken app can still be replaced over the drive.
+
+- `enmt_ota.c`: the apply logic, without hardware access; host test `test/ota_test.c` (in `./test.sh`)
+- `enmt_qspi_ota.c`: QSPI and NVMC through registers (READ2O at 8 MHz, 4 KB sector erase, release from deep power-down); the QSPI is left disabled with its pins disconnected, as after reset, so Zephyr's driver finds it in its reset state
+- `ota-stage.py`: stages a `zephyr.bin` the way the app does, to test the copy without Matter on the DK:
+
+```sh
+./ota-stage.py zephyr.bin -o staged.hex [--version N] [--corrupt]
+nrfjprog --program staged.hex --qspisectorerase --verify    # then reset: the bootloader copies
+```
+
+`promicro` has no QSPI flash and leaves all this out. The test results are on the [Matter OTA](Matter-OTA) page.
+
 ## Restart and the end of a copy
 
 `RESTART.UF2` is a single UF2 block of its own family (`0x54534552`, "REST"). Copied back onto the drive, the bootloader writes nothing and starts the app (`BOARD_RESTART_FILE` in `board.mk`). It's for a board that was put into the bootloader without anyone next to it, e.g. a gateway on a Raspberry Pi with `gateway bootloader`: without it, only a reset button or a power cycle brings the app back, because once the host has enumerated the drive the bootloader waits forever. Any OS that can copy a file can do it:
@@ -104,7 +127,7 @@ Tested on the DK: a bootloader update and a 1.6 MB firmware copy, both without a
 ./build.sh            # all three boards; or ./build.sh promicro
 ```
 
-It clones the bootloader into `_src/` (ignored), applies `boards.patch`, copies `boards/*`, `enmt_leds.h` and `enmt_identity.*` into it, and builds with the nRF Connect SDK's `arm-zephyr-eabi-gcc`. No separate ARM toolchain is needed; the Makefile part of the patch handles picolibc in place of newlib-nano. Output in `out/`:
+It clones the bootloader into `_src/` (ignored), applies `boards.patch`, copies `boards/*`, `enmt_leds.h`, `enmt_identity.*`, `enmt_settings.*` and `enmt_*ota.*` into it, and builds with the nRF Connect SDK's `arm-zephyr-eabi-gcc`. No separate ARM toolchain is needed; the Makefile part of the patch handles picolibc in place of newlib-nano. Output in `out/`:
 
 - `<board>_bootloader-0.11.0-enmt_nosd.hex`: MBR + bootloader + settings + UICR, for nrfjprog
 - `update-<board>_bootloader-0.11.0-enmt_nosd.uf2`: bootloader update to drop on a running UF2 drive
@@ -114,9 +137,10 @@ It clones the bootloader into `_src/` (ignored), applies `boards.patch`, copies 
 - `boards.c`: a third PWM channel, and `led_tick()`/`led_state()` from `enmt_leds.h` (`BOARD_LEDS_ENMT`; three LEDs or one)
 - `ghostfat.c`: `MATTER.TXT` and `QR.HTM` (`BOARD_IDENTITY_FILES`; `board.mk` also adds `enmt_identity.c` and tinycrypt's SHA-256), `SETTINGS.UF2` (`BOARD_SETTINGS_ADDR`, `BOARD_SETTINGS_SIZE`), and `BOOTLOAD.UF2` (`BOARD_BOOTLOADER_FILE`)
 - `main.c`, `bootloader.c`, Makefile: no BLE OTA DFU (`NO_BLE_OTA = 1`). It needs a SoftDevice, which the gateways' layout doesn't have. Serial DFU over the bootloader's USB serial port (`adafruit-nrfutil`) stays as a fallback to the UF2 drive.
+- `main.c`: `enmt_qspi_ota_apply()` before anything else (`BOARD_QSPI_OTA`)
 - Makefile: the toolchain
 
-The bootloader uses about 31 of its 38 KB.
+The bootloader uses about 33 of its 38 KB (the OTA copy adds 768 bytes).
 
 ## Test on the DK
 

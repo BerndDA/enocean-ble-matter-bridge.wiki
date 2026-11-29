@@ -15,12 +15,13 @@ Both are based on the nRF Connect SDK Matter Bridge application and are meant fo
 - [EnOcean Gateway](EnOcean-Gateway) and its [commands](EnOcean-Gateway-Commands): Eltako and D2-01 actuators through a TCM module
 - [Nuki Gateway](Nuki-Gateway): pairing, the two door lock endpoints, shell commands
 - [Status Page and Network Log](Status-Page-and-Network-Log): web status page, log over UDP, measurements
+- [Matter OTA](Matter-OTA): firmware updates over Thread from matter-mqtt, staged in the QSPI flash
 
 **Hardware**
 - [Boards](Boards): nRF52840 DK, Pro Micro (UF2 or SWD), EnMT carrier
 - [EnMT Carrier Board](EnMT-Carrier-Board): Pro Micro + TCM 515 on a small carrier, with case
 - [EnOcean Bridge PCB](EnOcean-Bridge-PCB): own board with nRF52840, TCM 515 and USB-C
-- [Bootloader](Bootloader): UF2 bootloader for the carrier: LED pattern, pairing codes, settings backup and cloning
+- [Bootloader](Bootloader): UF2 bootloader for the carrier: LED pattern, pairing codes, settings backup and cloning, Matter OTA images from the QSPI flash
 
 **Development**
 - [Toolchain Setup](Toolchain-Setup) and [Building and Flashing](Building-and-Flashing)

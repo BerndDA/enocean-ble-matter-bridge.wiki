@@ -2,8 +2,8 @@
 | --- | --- |
 | [firmware/ble-gateway/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/ble-gateway) | The BLE gateway app |
 | [firmware/enocean-gateway/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/enocean-gateway) | The EnOcean gateway app |
-| [firmware/bootloader/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/bootloader) | UF2 bootloader for the EnMT carrier (and the DK as a stand-in): LED pattern on the three status LEDs, Matter pairing codes, settings backup/restore (cloning) and bootloader download over the UF2 drive |
-| [firmware/common/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/common) | Shared by both apps: bridge core, Matter device types, Matter identity from the chip ID, network log, shared Kconfig (`common.cmake`, `Kconfig`) |
+| [firmware/bootloader/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/bootloader) | UF2 bootloader for the EnMT carrier (and the DK as a stand-in): LED pattern on the three status LEDs, Matter pairing codes, settings backup/restore (cloning), bootloader download over the UF2 drive, Matter OTA images copied from the QSPI flash |
+| [firmware/common/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/firmware/common) | Shared by both apps: bridge core, Matter device types, Matter identity from the chip ID, network log, Matter OTA (`ota/`), shared Kconfig (`common.cmake`, `Kconfig`) |
 | [matter-mqtt/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/matter-mqtt) | Matter controller with its own fabric on the Pi: publishes every commissioned node to MQTT, web UI for commissioning, OTA provider for the gateways (Rust, Docker) |
 | [Makefile](https://github.com/BerndDA/enocean-ble-matter-bridge/blob/main/Makefile) | Shortcuts: build, flash, tests, shell, measurements (`make` lists them; `APP=enocean-gateway` for the EnOcean gateway) |
 | [scripts/](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/scripts) | `ncs-env.sh` sets up the SDK and toolchain; `diag-capture.py` and `diag-summary.py` for measurements |
