@@ -38,6 +38,7 @@ Debug and release builds serve a read-only status page on port 80. Open `http://
 | `enocean lamps <id> <step offset> <name...>` | For a two-channel Eltako in series-switch mode, added as `eltako` before: one more endpoint per contact, `<name> 1` and `<name> 2` (see below) |
 | `enocean remove <id>` | Remove an actuator, and its lamps, from Matter |
 | `enocean switch <id> on\|off [1\|2]` | Switch an actuator, or one of its lamps; Matter follows its confirmation |
+| `enocean baseid [<base ID> [confirm]]` | Show the TCM's base ID and how many changes it has left, or set it (see below) |
 | `enocean press <offset>` | Send a rocker press from base ID + offset, to no actuator in particular: teach a new sender in, or step a series switch |
 
 - `<id>`: the actuator's EnOcean ID, 8 hex digits, for example `0188EA75`.
@@ -61,7 +62,17 @@ The kitchen actuators are FMS61NP-230V in series-switch mode SS1 (off, lamp 1, l
 
 The shell accepts only ASCII: umlauts are dropped (`Küche` arrives as `Kche`). The name is only the starting name in Apple Home; rename the accessory there to get the umlauts.
 
-Never change the TCM's base ID: every actuator taught in to it would have to be taught in again, and the module allows only 10 changes.
+Never change the base ID of the TCM in use: every actuator taught in to it would have to be taught in again, and the module allows only 10 changes.
+
+### Replacing the TCM
+
+The actuators are taught in to the base ID's sender IDs, not to the module. A replacement TCM (310 or 515) takes them over when it gets the old base ID:
+
+1. `enocean baseid` on the new module shows its base ID and the changes left.
+2. `enocean baseid FFA01D80` explains what it would do; `enocean baseid FFA01D80 confirm` writes it. The module restarts and the gateway reads the base ID back; `enocean info` shows it after a few seconds.
+3. Switch each actuator once to check it answers.
+
+A base ID is `FF800000`..`FFFFFF80` and a multiple of `80`. Each write uses up one of the module's changes. Only one module may send with a base ID at a time: give the old module a different base ID before it goes into another gateway.
 
 ## In the gateway shell: `lametric`
 
