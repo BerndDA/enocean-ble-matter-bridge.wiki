@@ -8,6 +8,7 @@
   - [Commands](EnOcean-Gateway-Commands)
 - [Nuki Gateway](Nuki-Gateway)
 - [Status Page and Network Log](Status-Page-and-Network-Log)
+- [Metrics](Metrics)
 - [Matter OTA](Matter-OTA)
 
 **Hardware**
