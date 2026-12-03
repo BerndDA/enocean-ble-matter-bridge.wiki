@@ -15,10 +15,10 @@ The Adafruit nRF52 UF2 bootloader 0.11.0 (the same one as tested in [spike/uf2-b
 | Bootloader state | LEDs |
 |---|---|
 | no USB host (charger, before enumeration) | red breathes, 2 s |
-| UF2 drive ready | a light sweeps green → yellow → red → yellow → …, 1.6 s per pass |
+| UF2 drive ready | a light sweeps along the LEDs and back, 1.6 s per pass: on the carrier top to bottom red → green → yellow → green → …, on the DK green → yellow → red → yellow → … |
 | writing a `.uf2`, or copying a Matter OTA image | all three pulse together, 0.4 s; then the app starts |
 
-All of them fade, so they can't be mistaken for the app, which only switches its LEDs on and off.
+All of them fade, so they can't be mistaken for the app, which only switches its LEDs on and off. On the carrier the green LED, much brighter than the others, peaks at about 8 % duty (`ENMT_LED_PRIMARY_MAX` in `boards/enmt/board.h`); the sweep order is `ENMT_SWEEP_ORDER` there.
 
 With a single LED (`promicro`):
 
