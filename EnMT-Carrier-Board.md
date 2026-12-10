@@ -12,7 +12,7 @@ What changed since v0.2:
 - **v0.3:** longer TCM 515 pads for hand soldering (footprint `EnOcean:TCM515_HandSolder`), C3 0.45 mm to the right to keep its distance from them.
 - **v0.4:** wire pads for an I2C expansion (J2) and a piezo in the lid (J3), an optional 4 MB QSPI flash (U3) on Pro Micro left 5–10, TCM reset on right 5, the schematic redrawn in functional blocks, and the case updated (piezo mount, light-pipe block, pockets for the new solder joints).
 
-The flash holds the image for [Matter OTA](Matter-OTA): the `enmt` build and the bootloader use it (untested on the board so far). The I2C and piezo pins are wired but not yet used by the firmware.
+The flash holds the image for [Matter OTA](Matter-OTA): the `enmt` build and the bootloader use it (tested on the first v0.4 board). The I2C and piezo pins are wired but not yet used by the firmware.
 
 ## Why a carrier
 
@@ -55,7 +55,7 @@ The circuit follows the TCM 515 User Manual v1.22; details and sources are in th
 The schematic has two blocks: the Pro Micro with everything wired to its pins (I2C, buttons, piezo, LEDs, flash), and the TCM 515 with its supply filter, baud strap and RF path. They connect through the TCM_TX / TCM_RX / TCM_NRESET labels.
 
 - **TCM VDD:** ferrite bead FB1 (600 Ω at 100 MHz) from the Pro Micro's 3.3 V, then C1 22 µF + C2 100 nF at the pin.
-- **TCM nRESET:** C3 100 nF to GND at the pin, plus a link to P0.20.
+- **TCM nRESET:** C3 100 nF to GND at the pin, plus a link to P0.31.
 - **nTURBO:** R1 10 kΩ pull-up (57600 baud at power-up). JP1 is an open solder jumper to GND that would select 460800 baud; leave it open.
 - **868 MHz:** RF_50 → node.
   - R2 0 Ω up to the whip hole (86 mm wire, as certified). The hole takes wire up to 1.5 mm (1.8 mm drill, 3.2 mm pad), e.g. 1.5 mm² solid copper.
@@ -63,7 +63,7 @@ The schematic has two blocks: the Pro Micro with everything wired to its pins (I
   - C4 shunt pad (not fitted) for tuning.
   - The line is 1.0 mm wide with a 0.2 mm gap to the pour (~54 Ω on 1.6 mm FR4; 1.2 mm would be 50 Ω), necked to 0.6 mm between the GND pads 1 and 3 next to RF_50.
 - **Two buttons**, SMD tactile switches XKB TS-1187A-B-A-B (5.1 × 5.1 mm, 1.5 mm tall, 160 gf, 0.25 mm travel; LCSC C318884, the only tactile switch in JLC's basic library): SW1 on the Pro Micro's RST, SW2 on P1.06 (function button).
-- **Status LEDs:** three single 0805 LEDs in a column, 4 mm apart, each under its own 3 mm light pipe, all from JLC's basic library: D1 red (NationStar NCD0805R1, C84256), D2 green (KT-0805G, C2297), D3 yellow (KT-0805Y, C2296). No blue LED is in the basic library, so yellow takes its place. Anodes on 3.3 V, each cathode through its resistor to a Pro Micro pin: red R4 1 kΩ on P1.11, green R5 330 Ω on P1.13, yellow R6 1 kΩ on P1.15. A pin pulled low lights its LED, about 1.3 mA each for red and yellow, about 2 mA for the (much brighter) green. The firmware dims green and red with PWM: the apps run them at 8 % and 40 % duty when on, the bootloader lets green peak at about 8 % (see [Boards](Boards), [Bootloader](Bootloader)). The first v0.2 had a 3528 RGB LED here (commit 2b49487).
+- **Status LEDs:** three single 0805 LEDs in a column, 4 mm apart, each under its own 3 mm light pipe, all from JLC's basic library: D1 red (NationStar NCD0805R1, C84256), D2 green (KT-0805G, C2297), D3 yellow (KT-0805Y, C2296). No blue LED is in the basic library, so yellow takes its place. Anodes on 3.3 V, each cathode through its resistor to a Pro Micro pin: red R4 1 kΩ on P1.11, green R5 330 Ω on P1.13, yellow R6 1 kΩ on P1.15. A pin pulled low lights its LED, about 1.3 mA each for red and yellow, about 2 mA for the (much brighter) green. The firmware dims green and red with PWM: the apps run them at 3 % and 40 % duty when on (green is steady when connected), the bootloader lets green peak at about 8 % while it fades (see [Boards](Boards), [Bootloader](Bootloader)). The first v0.2 had a 3528 RGB LED here (commit 2b49487).
 - **I2C expansion (J2):** four 2.54 mm wire pads in Qwiic / STEMMA QT pin numbering (1 GND, 2 3V3, 3 SDA, 4 SCL), with 4.7 kΩ pull-ups R9 / R10. No connector on the board: solder a Qwiic pigtail (JST SH plug on one end, bare wires on the other; black GND, red 3V3, blue SDA, yellow SCL) and any Qwiic sensor plugs onto it. Breakout boards usually bring their own pull-ups; in parallel that stays fine for 100 / 400 kHz.
 - **Piezo (J3):** two wire pads for a piezo disc in the lid. Two GPIOs drive it in antiphase, which doubles the swing; R7 / R8 100 Ω limit the edge current into the piezo's capacitance and take the voltage spikes a knock on the disc produces.
 - **SPI flash (U3, optional):** Winbond W25Q32JVSNIQ, 4 MB, SOIC-8 150 mil, with C5 100 nF and R11 10 kΩ pull-up on CS (keeps it deselected while the nRF52840 boots). All four data lines go to the nRF52840 for its QSPI peripheral (quad read and program). The IQ variant ships with the QE bit set, so pins 3 / 7 are IO2 / IO3 rather than /WP / /HOLD; no external pull-ups (no room next to the antenna). Firmware that only talks plain SPI to it can turn on the GPIO pull-ups on P1.00 / P0.11. It holds the [Matter OTA](Matter-OTA) image slot (header at 0x0, 888 KB slot at 0x1000), and the rest is free, for example for a LittleFS store. Leave U3 off the order and nothing else changes: firmware that expects it just finds no device.
@@ -219,4 +219,4 @@ Renders: `tools/render_case.sh` (Blender + Cycles; KiCad's 3D export of the boar
 2. Solder an 86 mm wire into the WHIP hole, standing upright if possible.
 3. Optional: a Qwiic pigtail into J2, the piezo's wires into J3 (disc in the lid, see Case).
 4. Solder the Pro Micro on with its pin headers (short ends into the carrier, plastic spacer between the boards): USB end at the board edge, components up, square pad = pin 1. Flash it before soldering if you like; it works either way.
-5. `make flash APP=enocean-gateway BOARD=enmt`; red PWR must stay on (blinking = no answer from the TCM), and `enocean info` must show the TCM version and base ID.
+5. `make flash APP=enocean-gateway BOARD=enmt`; red PWR must stay on (blinking = no answer from the TCM), and `enocean info` must show the TCM version and base ID. If the TCM stays silent, [spike/tcm-probe](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/spike/tcm-probe) shows its line levels: on the first board, nRESET (pad 24) read low even with the pull-up, so the TCM was held in reset until the joint was reworked.

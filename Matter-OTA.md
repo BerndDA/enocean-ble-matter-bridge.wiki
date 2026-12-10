@@ -6,7 +6,7 @@ There is no MCUboot. The UF2 bootloader stays the only bootloader, and the UF2 d
 
 | Board | OTA |
 |---|---|
-| `enmt` (carrier v0.4, W25Q32JV, 4 MB) | yes. The bootloader and the firmware are built for it but untested, because no v0.4 board exists yet |
+| `enmt` (carrier v0.4, W25Q32JV, 4 MB) | yes, tested on the first v0.4 board: the BLE gateway (debug) went from 0.1.0 to 0.1.0+1 over matter-mqtt (2026-12-10) |
 | `enmt-dk` (nRF52840 DK, MX25R6435F, 8 MB) | yes, tested end to end |
 | `promicro-uf2`, `promicro` | no: there is no external flash to hold the image |
 | `dk` | no: it uses the MCUboot layout, and OTA isn't set up there |
