@@ -103,6 +103,8 @@ scrape_configs:
         labels: {instance: enocean}
 ```
 
+These addresses change when the ISP assigns a new prefix (the Thread network's global prefix is derived from it), and the scrapes then time out. The stack in spike/metrics-stack therefore keeps the gateways' hostnames (`<node>.local`) in `prometheus/gateways.hosts`, and `prometheus/update_targets.py` resolves them and rewrites the `file_sd` targets when an address changes. On the Pi a systemd timer runs it every minute. The host needs mDNS lookups over IPv6: `mdns_minimal` (not `mdns4_minimal`) in `/etc/nsswitch.conf`; macOS does that by itself.
+
 [spike/metrics-stack](https://github.com/BerndDA/enocean-ble-matter-bridge/tree/main/spike/metrics-stack) runs Prometheus and Grafana with docker compose (host networking, for the IPv6 route) and dashboards for all gateways, the EnOcean, BLE and Nuki ones. On a Mac, Colima needs `network.address: true` to get an IPv6 route out of its VM; see its README.
 
 ## Storage
