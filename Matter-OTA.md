@@ -6,7 +6,7 @@ There is no MCUboot. The UF2 bootloader stays the only bootloader, and the UF2 d
 
 | Board | OTA |
 |---|---|
-| `enmt` (carrier v0.4, W25Q32JV, 4 MB) | yes, tested on the first v0.4 board: the BLE gateway (debug) went from 0.1.0 to 0.1.0+1 over matter-mqtt (2026-12-10) |
+| `enmt` (carrier v0.4, W25Q32JV, 4 MB) | yes, tested on the first v0.4 board: the BLE gateway (debug) went from 0.1.0 to 0.1.0+1 over matter-mqtt (2026-12-10); the Nuki gateway (debug) too, 860 KB in about 5 minutes, after the provider fix below (2026-12-11) |
 | `enmt-dk` (nRF52840 DK, MX25R6435F, 8 MB) | yes, tested end to end |
 | `promicro-uf2`, `promicro` | no: there is no external flash to hold the image |
 | `dk` | no: it uses the MCUboot layout, and OTA isn't set up there |
@@ -49,6 +49,7 @@ A full image takes about 3 minutes over Thread (about 5 KB/s with 512-byte BDX b
 - The provider runs inside the matter-mqtt process, with a 30-minute timeout.
 - If the device is still Idle 60 s after the announcement, the provider is restarted and the update announced again, up to 3 attempts. Once the download has started, 3 minutes of Idle count as failed.
 - If the provider ends with an error but the device already reports the new version, the update counts as applied.
+- **Patched matter-controller:** matter-mqtt builds against a vendored copy of matter-controller 0.18.3 (`matter-mqtt/vendor/matter-controller`, through `[patch.crates-io]`). The gateway sends QueryImage *before* its standalone ack of the provider's closing CASE StatusReport. The unpatched provider answered the QueryImage, then took the late ack for the start of a new handshake. It dropped the gateway's BDX ReceiveInit, so the download never started. The gateway stayed in `downloading` until it restarted, and matter-mqtt showed "downloading" without progress. It only worked when the ack happened to arrive first. 0.19.0 has the same code. The fix: in the serve loop only a Sigma1 leaves the session, and other unsecured frames are dropped. A regression test (`serve_ota_ignores_close_ack_after_query_image`) covers this order. Found and fixed on 2026-12-11 with the Nuki gateway on a carrier.
 
 Options: `--ota-port` (UDP port of the provider, 5560), `--ota-dir`, and `--mqtt-ws` (MQTT over WebSockets, for example `wss://broker:443`, so the web UI can show live progress; without it the UI polls `/api/nodes` every 3 s).
 
